@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZAIN MART - Online Shopping</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;margin:0}
+body{background:#f4f4f4;color:#222}
+header{background:#f57224;color:#fff;padding:12px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:9}
+.logo{font-size:22px;font-weight:bold;white-space:nowrap}
+header input{flex:1;padding:9px;border:0;border-radius:5px;min-width:60px}
+.btn{background:#fff;color:#f57224;border:0;padding:9px 12px;border-radius:5px;font-weight:bold;cursor:pointer}
+.banner{background:linear-gradient(135deg,#f57224,#ff9f43);color:#fff;text-align:center;padding:28px 12px}
+.cats{text-align:center;padding:12px}
+.cats button{background:#fff;border:1px solid #f57224;color:#f57224;padding:8px 14px;margin:3px;border-radius:20px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;padding:12px;max-width:1100px;margin:auto}
+.card{background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 2px 8px #0002;padding-bottom:12px}
+.card img{width:100%;height:140px;object-fit:cover}
+.card h3,.card p{padding:6px 10px 0}
+.price{color:#f57224;font-weight:bold;font-size:18px}
+.add{background:#f57224;color:#fff;border:0;width:calc(100% - 20px);margin:10px 10px 0;padding:10px;border-radius:5px;cursor:pointer;font-weight:bold}
+.box{background:#fff;max-width:700px;margin:14px auto;padding:16px;border-radius:10px}
+.box input,.box textarea,.box select{width:100%;padding:10px;margin:6px 0;border:1px solid #ccc;border-radius:5px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee}
+.qty button{width:28px;height:28px;cursor:pointer}
+.order{background:#25d366;color:#fff;border:0;width:100%;padding:13px;border-radius:6px;font-size:16px;font-weight:bold;cursor:pointer;margin-top:10px}
+.hidden{display:none}
+footer{background:#222;color:#fff;text-align:center;padding:20px;margin-top:20px}
+#closed{background:#c00;color:#fff;text-align:center;padding:14px;font-weight:bold}
+.small{font-size:13px;color:#555}
+</style></head><body>
+<header><div class="logo">ZAIN MART</div>
+<input id="search" placeholder="Search products..." oninput="render()">
+<button class="btn" onclick="document.getElementById('cartBox').scrollIntoView()">Cart (<span id="count">0</span>)</button>
+<button class="btn" onclick="toggleAdmin()">Admin</button></header>
+<div id="closed" class="hidden">Store is closed. Orders are not being accepted.</div>
+<div class="banner"><h1>WELCOME TO ZAIN MART</h1><p>Online Shopping Made Easy!</p></div>
+<div class="cats">
+<button onclick="setCat('All')">All</button>
+<button onclick="setCat('Electronics')">Electronics</button>
+<button onclick="setCat('Fashion')">Fashion</button>
+<button onclick="setCat('Home')">Home</button></div>
+<div class="grid" id="grid"></div>
+
+<div class="box hidden" id="adminBox"><h2>Admin Panel</h2>
+<div id="loginBox">
+<input id="user" placeholder="Username">
+<input id="pass" type="password" placeholder="Password">
+<button class="add" onclick="login()">Login</button></div>
+<div id="panel" class="hidden">
+<button class="add" onclick="toggleStore()">Open / Close Store</button>
+<h3 style="margin-top:14px">Add Product</h3>
+<input id="newName" placeholder="Product name">
+<input id="newPrice" type="number" placeholder="Price">
+<select id="newCat"><option>Electronics</option><option>Fashion</option><option>Home</option></select>
+<button class="add" onclick="addProduct()">Add Product</button>
+<h3 style="margin-top:14px">Products (price change / remove)</h3>
+<div id="adminList"></div></div></div>
+
+<div class="box" id="cartBox"><h2>Your Cart</h2><div id="cartItems"></div>
+<h3 style="margin:10px 0">Total: Rs. <span id="total">0</span></h3>
+<h2>Checkout</h2>
+<input id="cname" placeholder="Full name">
+<input id="cmobile" placeholder="Mobile number">
+<input id="cemail" type="email" placeholder="Email">
+<textarea id="caddress" placeholder="Full address"></textarea>
+<p><b>Payment:</b></p>
+<label><input type="radio" name="pay" value="Cash on Delivery" checked style="width:auto"> Cash on Delivery</label><br>
+<label><input type="radio" name="pay" value="JazzCash" style="width:auto"> JazzCash</label><br>
+<label><input type="radio" name="pay" value="Easypaisa" style="width:auto"> Easypaisa</label>
+<button class="order" onclick="placeOrder()">PLACE ORDER ON WHATSAPP</button>
+<p class="small">Cash on Delivery available. JazzCash/Easypaisa details WhatsApp par milengi.</p></div>
+<footer><b>ZAIN MART</b><br>Your Trusted Online Shopping Store<br>&copy; 2026 ZAIN MART</footer>
+
+<script>
+const WHATSAPP="923016964624";
+const DEF=[
+{name:"Smart Watch",price:2500,cat:"Electronics"},
+{name:"Headphones",price:1800,cat:"Electronics"},
+{name:"Mobile Cover",price:500,cat:"Electronics"},
+{name:"Men T-Shirt",price:1200,cat:"Fashion"},
+{name:"Ladies Bag",price:2200,cat:"Fashion"},
+{name:"Shoes",price:3500,cat:"Fashion"},
+{name:"Room Lamp",price:1000,cat:"Home"},
+{name:"Kitchen Set",price:1500,cat:"Home"}];
+let products=JSON.parse(localStorage.getItem("zm_products")||"null")||DEF;
+let cart=JSON.parse(localStorage.getItem("zm_cart")||"{}");
+let open=localStorage.getItem("zm_open")!=="0";
+let cat="All",logged=false;
+const $=id=>document.getElementById(id);
+const img=n=>"https://placehold.co/400x300/f57224/ffffff?text="+encodeURIComponent(n);
+function save(){localStorage.setItem("zm_products",JSON.stringify(products));
+localStorage.setItem("zm_cart",JSON.stringify(cart));
+localStorage.setItem("zm_open",open?"1":"0");}
+function setCat(c){cat=c;render();}
+function render(){
+let q=$("search").value.toLowerCase();
+$("grid").innerHTML=products.map((p,i)=>(cat==="All"||p.cat===cat)&&p.name.toLowerCase().includes(q)?
+`<div class="card"><img src="${img(p.name)}"><h3>${p.name}</h3>
+<p class="small">${p.cat}</p><p class="price">Rs. ${p.price}</p>
+<button class="add" onclick="addCart(${i})">ADD TO CART</button></div>`:"").join("");
+$("closed").classList.toggle("hidden",open);
+renderCart();renderAdmin();}
+function addCart(i){if(!open)return alert("Store is closed");
+cart[i]=(cart[i]||0)+1;save();renderCart();}
+function changeQty(i,d){cart[i]+=d;if(cart[i]<=0)delete cart[i];save();renderCart();}
+function renderCart(){let total=0,count=0,html="";
+for(let i in cart){let p=products[i];if(!p)continue;
+total+=p.price*cart[i];count+=cart[i];
+html+=`<div class="row"><span>${p.name}<br>Rs. ${p.price}</span>
+<span class="qty"><button onclick="changeQty(${i},-1)">-</button> ${cart[i]}
+<button onclick="changeQty(${i},1)">+</button></span></div>`;}
+$("cartItems").innerHTML=html||"<p>Cart is empty.</p>";
+$("total").textContent=total;$("count").textContent=count;}
+function placeOrder(){
+if(!open)return alert("Store is closed");
+let name=$("cname").value.trim(),mob=$("cmobile").value.trim(),
+em=$("cemail").value.trim(),ad=$("caddress").value.trim();
+let pay=document.querySelector('input[name=pay]:checked').value;
+if(!Object.keys(cart).length)return alert("Cart is empty");
+if(!name||!mob||!em||!ad)return alert("Name, mobile, email aur address lazmi hai");
+let total=0,lines=[];
+for(let i in cart){let p=products[i];total+=p.price*cart[i];
+lines.push(p.name+" x"+cart[i]+" = Rs. "+(p.price*cart[i]));}
+let msg="New Order - ZAIN MART\n\n"+lines.join("\n")+
+"\nTotal: Rs. "+total+"\nPayment: "+pay+
+"\n\nName: "+name+"\nMobile: "+mob+"\nEmail: "+em+"\nAddress: "+ad;
+window.open("https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(msg));}
+function toggleAdmin(){$("adminBox").classList.toggle("hidden");
+$("adminBox").scrollIntoView();}
+function login(){
+if($("user").value==="Zain94"&&$("pass").value==="@Zain123"){
+logged=true;$("loginBox").classList.add("hidden");
+$("panel").classList.remove("hidden");renderAdmin();}
+else alert("Username ya password ghalat hai");}
+function renderAdmin(){if(!logged)return;
+$("adminList").innerHTML=products.map((p,i)=>
+`<div class="row"><span>${p.name}</span>
+<span><input type="number" value="${p.price}" style="width:90px"
+onchange="products[${i}].price=+this.value;save();render()">
+<button onclick="removeProduct(${i})">Remove</button></span></div>`).join("");}
+function addProduct(){let n=$("newName").value.trim(),pr=+$("newPrice").value;
+if(!n||!pr)return alert("Name aur price likhein");
+products.push({name:n,price:pr,cat:$("newCat").value});
+$("newName").value="";$("newPrice").value="";save();render();}
+function removeProduct(i){products.splice(i,1);cart={};save();render();}
+function toggleStore(){open=!open;save();render();
+alert(open?"Store open hai":"Store band kar diya");}
+render();
+</script></body></html>
